@@ -1,0 +1,11 @@
+.git
+.gitignore
+.dockerignore
+.appa_audit
+__pycache__
+*.py[cod]
+*$py.class
+test_cleaning.py
+check_matches.py
+all_icons_list.txt
+README.md

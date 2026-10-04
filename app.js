@@ -22,6 +22,7 @@
 
   let favorites = new Set(JSON.parse(localStorage.getItem('valheim_favorites') || '[]'));
   let plannerItems = JSON.parse(localStorage.getItem('valheim_planner') || '[]');
+  let plannerChecked = new Set(JSON.parse(localStorage.getItem('valheim_planner_checked') || '[]'));
   let soundEnabled = localStorage.getItem('valheim_sound') === 'true';
 
   // DOM Elements
@@ -1069,8 +1070,8 @@
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:0.5rem;">
-            <button class="btn-fav" data-remove-plan="${plan.id}" title="Remove" style="color:var(--text-dim); cursor:pointer;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <button class="btn-plan-remove" data-remove-plan="${escapeHtml(plan.id)}" title="Remove item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
         </div>
@@ -1082,27 +1083,20 @@
     // Render Grand Totals Checklist
     let totalsHtml = '<div style="display:flex; flex-direction:column; gap:0.5rem;">';
     for (let [matName, totalAmt] of Object.entries(grandTotals)) {
+      const isChecked = plannerChecked.has(matName);
       totalsHtml += `
-        <label style="display:flex; align-items:center; justify-content:space-between; padding:0.4rem 0.6rem; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.04); border-radius:4px; font-size:0.82rem; cursor:pointer;">
+        <label class="planner-checklist-item ${isChecked ? 'checked' : ''}" data-mat="${escapeHtml(matName)}">
           <span style="display:flex; align-items:center; gap:0.6rem;">
-            <input type="checkbox" style="accent-color:var(--gold);">
+            <input type="checkbox" class="planner-mat-checkbox" data-mat="${escapeHtml(matName)}" ${isChecked ? 'checked' : ''} style="accent-color:var(--gold); cursor:pointer;">
             <div class="ing-mini-icon" style="width:24px; height:24px;">${renderMiniIcon(matName)}</div>
-            <span style="font-weight:600; color:#fff;">${escapeHtml(matName)}</span>
+            <span class="planner-mat-name" style="font-weight:600; color:#fff;">${escapeHtml(matName)}</span>
           </span>
-          <span style="font-family:'Norsebold',serif; color:var(--gold-bright); font-size:1.05rem;">${totalAmt}</span>
+          <span class="planner-mat-amount" style="font-family:'Norsebold',serif; color:var(--gold-bright); font-size:1.05rem;">${totalAmt}</span>
         </label>
       `;
     }
     totalsHtml += '</div>';
     plannerTotalsList.innerHTML = totalsHtml;
-
-    // Bind remove buttons
-    plannerItemsList.querySelectorAll('[data-remove-plan]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-remove-plan');
-        removeFromPlanner(id);
-      });
-    });
   }
 
   // Copy Planner Shopping List as Markdown
@@ -1167,9 +1161,18 @@
     biomeFilterBar.addEventListener('click', (e) => {
       const pill = e.target.closest('.biome-pill');
       if (!pill) return;
-      biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      currentBiome = pill.getAttribute('data-biome');
+      const targetBiome = pill.getAttribute('data-biome');
+
+      if (currentBiome === targetBiome && targetBiome !== 'All') {
+        currentBiome = 'All';
+        biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => {
+          p.classList.toggle('active', p.getAttribute('data-biome') === 'All');
+        });
+      } else {
+        biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentBiome = targetBiome;
+      }
       playClickSound(480, 'sine');
       applyFilters();
     });
@@ -1178,9 +1181,18 @@
     categoryFilters.addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-btn');
       if (!btn) return;
-      categoryFilters.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCategory = btn.getAttribute('data-cat');
+      const targetCat = btn.getAttribute('data-cat');
+
+      if (currentCategory === targetCat && targetCat !== 'All') {
+        currentCategory = 'All';
+        categoryFilters.querySelectorAll('.cat-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-cat') === 'All');
+        });
+      } else {
+        categoryFilters.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = targetCat;
+      }
       playClickSound(480, 'sine');
       applyFilters();
     });
@@ -1321,9 +1333,37 @@
     closePlannerBtn.addEventListener('click', closePlanner);
     drawerOverlay.addEventListener('click', closePlanner);
 
+    // Planner items list removal
+    plannerItemsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-plan]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-remove-plan');
+      removeFromPlanner(id);
+    });
+
+    // Planner totals checklist cross-off toggle
+    plannerTotalsList.addEventListener('change', (e) => {
+      const cb = e.target.closest('.planner-mat-checkbox');
+      if (!cb) return;
+      const mat = cb.getAttribute('data-mat');
+      if (cb.checked) {
+        plannerChecked.add(mat);
+      } else {
+        plannerChecked.delete(mat);
+      }
+      localStorage.setItem('valheim_planner_checked', JSON.stringify(Array.from(plannerChecked)));
+      const row = cb.closest('.planner-checklist-item');
+      if (row) {
+        row.classList.toggle('checked', cb.checked);
+      }
+      playClickSound(520, 'sine');
+    });
+
     clearPlannerBtn.addEventListener('click', () => {
       plannerItems = [];
+      plannerChecked.clear();
       localStorage.setItem('valheim_planner', '[]');
+      localStorage.setItem('valheim_planner_checked', '[]');
       updatePlannerBadge();
       renderPlanner();
       showToast("Crafting planner cleared.");

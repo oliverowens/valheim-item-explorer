@@ -1,0 +1,14 @@
+:{$PORT:80} {
+    root * /srv
+    file_server
+    encode gzip zstd
+
+    # Cache static icons and fonts for 7 days
+    @cachedFiles {
+        path /icons/* /assets/*
+    }
+    header @cachedFiles Cache-Control "public, max-age=604800, immutable"
+
+    # Fallback to index.html for root or unknown paths
+    try_files {path} {path}/ /index.html
+}
