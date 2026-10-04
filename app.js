@@ -31,6 +31,24 @@
   const biomeFilterBar = document.getElementById('biome-filter-bar');
   const categoryFilters = document.getElementById('category-filters');
   const stationSelect = document.getElementById('station-select');
+  const stationPillContainer = document.getElementById('station-pill-container');
+  const stationPillBtn = document.getElementById('station-pill-btn');
+  const stationPillIcon = document.getElementById('station-pill-icon');
+  const stationPillLabel = document.getElementById('station-pill-label');
+  const stationPillClear = document.getElementById('station-pill-clear');
+  const stationDropdownMenu = document.getElementById('station-dropdown-menu');
+
+  const STATION_METADATA = {
+    'All': { label: 'All Crafting Stations', icon: 'icons/workbench.png' },
+    'Workbench': { label: 'Workbench', icon: 'icons/workbench.png' },
+    'Forge': { label: 'Forge', icon: 'icons/forge.png' },
+    'Cauldron': { label: 'Cauldron', icon: 'icons/cauldron.png' },
+    'Black Forge': { label: 'Black Forge', icon: 'icons/forge_ext1.png' },
+    'Galdr Table': { label: 'Galdr Table', icon: 'icons/table.png' },
+    'Food Preparation Table': { label: 'Food Prep Table', icon: 'icons/table.png' },
+    'Mead Ketill': { label: 'Mead Ketill', icon: 'icons/cauldron.png' },
+    'Inventory / Hand': { label: 'Inventory / Hand', icon: 'assets/workstation-level-icon.png' }
+  };
   const sortSelect = document.getElementById('sort-select');
   const itemsContainer = document.getElementById('items-container');
   const resultsCount = document.getElementById('results-count');
@@ -264,6 +282,36 @@
   function escapeHtml(str) {
     if (!str) return '';
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Format Item Descriptions & Parse Unity Rich Text (e.g. <color=yellow>Valuable)
+  function formatDescription(str) {
+    if (!str) return '';
+    let safe = escapeHtml(str);
+
+    const colorMap = {
+      'yellow': '#facc15',
+      'gold': '#e5a93b',
+      'orange': '#fb923c',
+      'red': '#f87171',
+      'green': '#4ade80',
+      'blue': '#60a5fa',
+      'cyan': '#38bdf8',
+      'white': '#ffffff'
+    };
+
+    // Replace &lt;color=yellow&gt;Valuable or &lt;color=#ffff00&gt;text&lt;/color&gt;
+    safe = safe.replace(/&lt;color=([a-zA-Z0-9#]+)&gt;(.*?)(?:&lt;\/color&gt;|$)/gi, (match, colorName, content) => {
+      const lowerColor = colorName.toLowerCase();
+      const cssColor = colorMap[lowerColor] || colorName;
+      return `<span class="unity-color ${lowerColor}" style="color: ${cssColor}; font-weight: 600;">${content}</span>`;
+    });
+
+    safe = safe.replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/gi, '<b>$1</b>');
+    safe = safe.replace(/&lt;i&gt;(.*?)&lt;\/i&gt;/gi, '<i>$1</i>');
+    safe = safe.replace(/\\n|\n/g, '<br>');
+
+    return safe;
   }
 
   // Load Database
@@ -530,7 +578,7 @@
           </div>
 
           <div class="card-body">
-            ${item.desc ? `<div class="card-desc">"${escapeHtml(item.desc)}"</div>` : ''}
+            ${item.desc ? `<div class="card-desc">"${formatDescription(item.desc)}"</div>` : ''}
             <div class="feature-row">
               ${featuresHtml}
             </div>
@@ -650,7 +698,7 @@
       ${item.recipe && item.recipe.max_level > 1 ? `<span class="badge" style="background:rgba(229,169,59,0.18); color:var(--gold);">Upgradable to Lv ${item.recipe.max_level}</span>` : ''}
     `;
 
-    document.getElementById('modal-desc').textContent = item.desc ? `"${item.desc}"` : '';
+    document.getElementById('modal-desc').innerHTML = item.desc ? `"${formatDescription(item.desc)}"` : '';
 
     // Render Tabs
     renderCraftingTab(item);
@@ -1197,11 +1245,131 @@
       applyFilters();
     });
 
-    // Station select
-    stationSelect.addEventListener('change', (e) => {
-      currentStation = e.target.value;
-      applyFilters();
+    // Station filter handler
+    function setStationFilter(station, shouldApply = true) {
+      currentStation = station || 'All';
+      if (stationSelect) stationSelect.value = currentStation;
+
+      const meta = STATION_METADATA[currentStation] || { label: currentStation, icon: 'icons/workbench.png' };
+      if (stationPillLabel) stationPillLabel.textContent = meta.label;
+      if (stationPillIcon) stationPillIcon.src = meta.icon;
+
+      const isFiltered = currentStation !== 'All';
+      if (stationPillBtn) {
+        stationPillBtn.classList.toggle('active', isFiltered);
+      }
+      if (stationPillClear) {
+        stationPillClear.style.display = isFiltered ? 'inline-flex' : 'none';
+      }
+
+      if (stationDropdownMenu) {
+        const items = stationDropdownMenu.querySelectorAll('.station-dropdown-item');
+        items.forEach(item => {
+          const isMatch = item.getAttribute('data-station') === currentStation;
+          item.classList.toggle('active', isMatch);
+          item.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+      }
+
+      if (shouldApply) {
+        applyFilters();
+      }
+    }
+
+    // Station Pill and Dropdown Listeners
+    if (stationPillBtn && stationPillContainer) {
+      stationPillBtn.addEventListener('click', (e) => {
+        if (e.target.closest('#station-pill-clear')) return;
+        const isOpen = stationPillContainer.classList.toggle('open');
+        stationPillBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        playClickSound(480, 'sine');
+      });
+
+      // Keyboard navigation on button
+      stationPillBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          stationPillContainer.classList.add('open');
+          stationPillBtn.setAttribute('aria-expanded', 'true');
+          const activeItem = (stationDropdownMenu && (stationDropdownMenu.querySelector('.station-dropdown-item.active') || stationDropdownMenu.querySelector('.station-dropdown-item')));
+          if (activeItem) activeItem.focus();
+        }
+      });
+    }
+
+    if (stationPillClear) {
+      stationPillClear.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setStationFilter('All');
+        if (stationPillContainer) stationPillContainer.classList.remove('open');
+        if (stationPillBtn) stationPillBtn.setAttribute('aria-expanded', 'false');
+        playClickSound(400, 'sine');
+      });
+    }
+
+    if (stationDropdownMenu) {
+      const items = Array.from(stationDropdownMenu.querySelectorAll('.station-dropdown-item'));
+      items.forEach((item, index) => {
+        item.addEventListener('click', () => {
+          const station = item.getAttribute('data-station');
+          setStationFilter(station);
+          if (stationPillContainer) stationPillContainer.classList.remove('open');
+          if (stationPillBtn) {
+            stationPillBtn.setAttribute('aria-expanded', 'false');
+            stationPillBtn.focus();
+          }
+          playClickSound(520, 'sine');
+        });
+
+        item.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            item.click();
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = items[index + 1] || items[0];
+            if (next) next.focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prev = items[index - 1] || items[items.length - 1];
+            if (prev) prev.focus();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            if (stationPillContainer) stationPillContainer.classList.remove('open');
+            if (stationPillBtn) {
+              stationPillBtn.setAttribute('aria-expanded', 'false');
+              stationPillBtn.focus();
+            }
+          }
+        });
+      });
+    }
+
+    // Close station dropdown on click outside
+    document.addEventListener('click', (e) => {
+      if (stationPillContainer && !stationPillContainer.contains(e.target)) {
+        stationPillContainer.classList.remove('open');
+        if (stationPillBtn) stationPillBtn.setAttribute('aria-expanded', 'false');
+      }
     });
+
+    // Close on Escape anywhere
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && stationPillContainer && stationPillContainer.classList.contains('open')) {
+        stationPillContainer.classList.remove('open');
+        if (stationPillBtn) {
+          stationPillBtn.setAttribute('aria-expanded', 'false');
+          stationPillBtn.focus();
+        }
+      }
+    });
+
+    // Hidden select change listener
+    if (stationSelect) {
+      stationSelect.addEventListener('change', (e) => {
+        setStationFilter(e.target.value);
+      });
+    }
 
     // Sort select
     sortSelect.addEventListener('change', (e) => {

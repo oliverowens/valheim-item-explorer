@@ -22,6 +22,7 @@
 
   let favorites = new Set(JSON.parse(localStorage.getItem('valheim_favorites') || '[]'));
   let plannerItems = JSON.parse(localStorage.getItem('valheim_planner') || '[]');
+  let plannerChecked = new Set(JSON.parse(localStorage.getItem('valheim_planner_checked') || '[]'));
   let soundEnabled = localStorage.getItem('valheim_sound') === 'true';
 
   // DOM Elements
@@ -30,6 +31,24 @@
   const biomeFilterBar = document.getElementById('biome-filter-bar');
   const categoryFilters = document.getElementById('category-filters');
   const stationSelect = document.getElementById('station-select');
+  const stationPillContainer = document.getElementById('station-pill-container');
+  const stationPillBtn = document.getElementById('station-pill-btn');
+  const stationPillIcon = document.getElementById('station-pill-icon');
+  const stationPillLabel = document.getElementById('station-pill-label');
+  const stationPillClear = document.getElementById('station-pill-clear');
+  const stationDropdownMenu = document.getElementById('station-dropdown-menu');
+
+  const STATION_METADATA = {
+    'All': { label: 'All Crafting Stations', icon: 'icons/workbench.png' },
+    'Workbench': { label: 'Workbench', icon: 'icons/workbench.png' },
+    'Forge': { label: 'Forge', icon: 'icons/forge.png' },
+    'Cauldron': { label: 'Cauldron', icon: 'icons/cauldron.png' },
+    'Black Forge': { label: 'Black Forge', icon: 'icons/forge_ext1.png' },
+    'Galdr Table': { label: 'Galdr Table', icon: 'icons/table.png' },
+    'Food Preparation Table': { label: 'Food Prep Table', icon: 'icons/table.png' },
+    'Mead Ketill': { label: 'Mead Ketill', icon: 'icons/cauldron.png' },
+    'Inventory / Hand': { label: 'Inventory / Hand', icon: 'assets/workstation-level-icon.png' }
+  };
   const sortSelect = document.getElementById('sort-select');
   const itemsContainer = document.getElementById('items-container');
   const resultsCount = document.getElementById('results-count');
@@ -263,6 +282,36 @@
   function escapeHtml(str) {
     if (!str) return '';
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Format Item Descriptions & Parse Unity Rich Text (e.g. <color=yellow>Valuable)
+  function formatDescription(str) {
+    if (!str) return '';
+    let safe = escapeHtml(str);
+
+    const colorMap = {
+      'yellow': '#facc15',
+      'gold': '#e5a93b',
+      'orange': '#fb923c',
+      'red': '#f87171',
+      'green': '#4ade80',
+      'blue': '#60a5fa',
+      'cyan': '#38bdf8',
+      'white': '#ffffff'
+    };
+
+    // Replace &lt;color=yellow&gt;Valuable or &lt;color=#ffff00&gt;text&lt;/color&gt;
+    safe = safe.replace(/&lt;color=([a-zA-Z0-9#]+)&gt;(.*?)(?:&lt;\/color&gt;|$)/gi, (match, colorName, content) => {
+      const lowerColor = colorName.toLowerCase();
+      const cssColor = colorMap[lowerColor] || colorName;
+      return `<span class="unity-color ${lowerColor}" style="color: ${cssColor}; font-weight: 600;">${content}</span>`;
+    });
+
+    safe = safe.replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/gi, '<b>$1</b>');
+    safe = safe.replace(/&lt;i&gt;(.*?)&lt;\/i&gt;/gi, '<i>$1</i>');
+    safe = safe.replace(/\\n|\n/g, '<br>');
+
+    return safe;
   }
 
   // Load Database
@@ -529,7 +578,7 @@
           </div>
 
           <div class="card-body">
-            ${item.desc ? `<div class="card-desc">"${escapeHtml(item.desc)}"</div>` : ''}
+            ${item.desc ? `<div class="card-desc">"${formatDescription(item.desc)}"</div>` : ''}
             <div class="feature-row">
               ${featuresHtml}
             </div>
@@ -649,7 +698,7 @@
       ${item.recipe && item.recipe.max_level > 1 ? `<span class="badge" style="background:rgba(229,169,59,0.18); color:var(--gold);">Upgradable to Lv ${item.recipe.max_level}</span>` : ''}
     `;
 
-    document.getElementById('modal-desc').textContent = item.desc ? `"${item.desc}"` : '';
+    document.getElementById('modal-desc').innerHTML = item.desc ? `"${formatDescription(item.desc)}"` : '';
 
     // Render Tabs
     renderCraftingTab(item);
@@ -1069,8 +1118,8 @@
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:0.5rem;">
-            <button class="btn-fav" data-remove-plan="${plan.id}" title="Remove" style="color:var(--text-dim); cursor:pointer;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <button class="btn-plan-remove" data-remove-plan="${escapeHtml(plan.id)}" title="Remove item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
         </div>
@@ -1082,27 +1131,20 @@
     // Render Grand Totals Checklist
     let totalsHtml = '<div style="display:flex; flex-direction:column; gap:0.5rem;">';
     for (let [matName, totalAmt] of Object.entries(grandTotals)) {
+      const isChecked = plannerChecked.has(matName);
       totalsHtml += `
-        <label style="display:flex; align-items:center; justify-content:space-between; padding:0.4rem 0.6rem; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.04); border-radius:4px; font-size:0.82rem; cursor:pointer;">
+        <label class="planner-checklist-item ${isChecked ? 'checked' : ''}" data-mat="${escapeHtml(matName)}">
           <span style="display:flex; align-items:center; gap:0.6rem;">
-            <input type="checkbox" style="accent-color:var(--gold);">
+            <input type="checkbox" class="planner-mat-checkbox" data-mat="${escapeHtml(matName)}" ${isChecked ? 'checked' : ''} style="accent-color:var(--gold); cursor:pointer;">
             <div class="ing-mini-icon" style="width:24px; height:24px;">${renderMiniIcon(matName)}</div>
-            <span style="font-weight:600; color:#fff;">${escapeHtml(matName)}</span>
+            <span class="planner-mat-name" style="font-weight:600; color:#fff;">${escapeHtml(matName)}</span>
           </span>
-          <span style="font-family:'Norsebold',serif; color:var(--gold-bright); font-size:1.05rem;">${totalAmt}</span>
+          <span class="planner-mat-amount" style="font-family:'Norsebold',serif; color:var(--gold-bright); font-size:1.05rem;">${totalAmt}</span>
         </label>
       `;
     }
     totalsHtml += '</div>';
     plannerTotalsList.innerHTML = totalsHtml;
-
-    // Bind remove buttons
-    plannerItemsList.querySelectorAll('[data-remove-plan]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-remove-plan');
-        removeFromPlanner(id);
-      });
-    });
   }
 
   // Copy Planner Shopping List as Markdown
@@ -1167,9 +1209,18 @@
     biomeFilterBar.addEventListener('click', (e) => {
       const pill = e.target.closest('.biome-pill');
       if (!pill) return;
-      biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      currentBiome = pill.getAttribute('data-biome');
+      const targetBiome = pill.getAttribute('data-biome');
+
+      if (currentBiome === targetBiome && targetBiome !== 'All') {
+        currentBiome = 'All';
+        biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => {
+          p.classList.toggle('active', p.getAttribute('data-biome') === 'All');
+        });
+      } else {
+        biomeFilterBar.querySelectorAll('.biome-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentBiome = targetBiome;
+      }
       playClickSound(480, 'sine');
       applyFilters();
     });
@@ -1178,18 +1229,147 @@
     categoryFilters.addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-btn');
       if (!btn) return;
-      categoryFilters.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCategory = btn.getAttribute('data-cat');
+      const targetCat = btn.getAttribute('data-cat');
+
+      if (currentCategory === targetCat && targetCat !== 'All') {
+        currentCategory = 'All';
+        categoryFilters.querySelectorAll('.cat-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-cat') === 'All');
+        });
+      } else {
+        categoryFilters.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = targetCat;
+      }
       playClickSound(480, 'sine');
       applyFilters();
     });
 
-    // Station select
-    stationSelect.addEventListener('change', (e) => {
-      currentStation = e.target.value;
-      applyFilters();
+    // Station filter handler
+    function setStationFilter(station, shouldApply = true) {
+      currentStation = station || 'All';
+      if (stationSelect) stationSelect.value = currentStation;
+
+      const meta = STATION_METADATA[currentStation] || { label: currentStation, icon: 'icons/workbench.png' };
+      if (stationPillLabel) stationPillLabel.textContent = meta.label;
+      if (stationPillIcon) stationPillIcon.src = meta.icon;
+
+      const isFiltered = currentStation !== 'All';
+      if (stationPillBtn) {
+        stationPillBtn.classList.toggle('active', isFiltered);
+      }
+      if (stationPillClear) {
+        stationPillClear.style.display = isFiltered ? 'inline-flex' : 'none';
+      }
+
+      if (stationDropdownMenu) {
+        const items = stationDropdownMenu.querySelectorAll('.station-dropdown-item');
+        items.forEach(item => {
+          const isMatch = item.getAttribute('data-station') === currentStation;
+          item.classList.toggle('active', isMatch);
+          item.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+      }
+
+      if (shouldApply) {
+        applyFilters();
+      }
+    }
+
+    // Station Pill and Dropdown Listeners
+    if (stationPillBtn && stationPillContainer) {
+      stationPillBtn.addEventListener('click', (e) => {
+        if (e.target.closest('#station-pill-clear')) return;
+        const isOpen = stationPillContainer.classList.toggle('open');
+        stationPillBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        playClickSound(480, 'sine');
+      });
+
+      // Keyboard navigation on button
+      stationPillBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          stationPillContainer.classList.add('open');
+          stationPillBtn.setAttribute('aria-expanded', 'true');
+          const activeItem = (stationDropdownMenu && (stationDropdownMenu.querySelector('.station-dropdown-item.active') || stationDropdownMenu.querySelector('.station-dropdown-item')));
+          if (activeItem) activeItem.focus();
+        }
+      });
+    }
+
+    if (stationPillClear) {
+      stationPillClear.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setStationFilter('All');
+        if (stationPillContainer) stationPillContainer.classList.remove('open');
+        if (stationPillBtn) stationPillBtn.setAttribute('aria-expanded', 'false');
+        playClickSound(400, 'sine');
+      });
+    }
+
+    if (stationDropdownMenu) {
+      const items = Array.from(stationDropdownMenu.querySelectorAll('.station-dropdown-item'));
+      items.forEach((item, index) => {
+        item.addEventListener('click', () => {
+          const station = item.getAttribute('data-station');
+          setStationFilter(station);
+          if (stationPillContainer) stationPillContainer.classList.remove('open');
+          if (stationPillBtn) {
+            stationPillBtn.setAttribute('aria-expanded', 'false');
+            stationPillBtn.focus();
+          }
+          playClickSound(520, 'sine');
+        });
+
+        item.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            item.click();
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = items[index + 1] || items[0];
+            if (next) next.focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prev = items[index - 1] || items[items.length - 1];
+            if (prev) prev.focus();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            if (stationPillContainer) stationPillContainer.classList.remove('open');
+            if (stationPillBtn) {
+              stationPillBtn.setAttribute('aria-expanded', 'false');
+              stationPillBtn.focus();
+            }
+          }
+        });
+      });
+    }
+
+    // Close station dropdown on click outside
+    document.addEventListener('click', (e) => {
+      if (stationPillContainer && !stationPillContainer.contains(e.target)) {
+        stationPillContainer.classList.remove('open');
+        if (stationPillBtn) stationPillBtn.setAttribute('aria-expanded', 'false');
+      }
     });
+
+    // Close on Escape anywhere
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && stationPillContainer && stationPillContainer.classList.contains('open')) {
+        stationPillContainer.classList.remove('open');
+        if (stationPillBtn) {
+          stationPillBtn.setAttribute('aria-expanded', 'false');
+          stationPillBtn.focus();
+        }
+      }
+    });
+
+    // Hidden select change listener
+    if (stationSelect) {
+      stationSelect.addEventListener('change', (e) => {
+        setStationFilter(e.target.value);
+      });
+    }
 
     // Sort select
     sortSelect.addEventListener('change', (e) => {
@@ -1321,9 +1501,37 @@
     closePlannerBtn.addEventListener('click', closePlanner);
     drawerOverlay.addEventListener('click', closePlanner);
 
+    // Planner items list removal
+    plannerItemsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-plan]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-remove-plan');
+      removeFromPlanner(id);
+    });
+
+    // Planner totals checklist cross-off toggle
+    plannerTotalsList.addEventListener('change', (e) => {
+      const cb = e.target.closest('.planner-mat-checkbox');
+      if (!cb) return;
+      const mat = cb.getAttribute('data-mat');
+      if (cb.checked) {
+        plannerChecked.add(mat);
+      } else {
+        plannerChecked.delete(mat);
+      }
+      localStorage.setItem('valheim_planner_checked', JSON.stringify(Array.from(plannerChecked)));
+      const row = cb.closest('.planner-checklist-item');
+      if (row) {
+        row.classList.toggle('checked', cb.checked);
+      }
+      playClickSound(520, 'sine');
+    });
+
     clearPlannerBtn.addEventListener('click', () => {
       plannerItems = [];
+      plannerChecked.clear();
       localStorage.setItem('valheim_planner', '[]');
+      localStorage.setItem('valheim_planner_checked', '[]');
       updatePlannerBadge();
       renderPlanner();
       showToast("Crafting planner cleared.");

@@ -150,17 +150,81 @@
         </div>
 
         <div class="dropdown-filters">
-          <select id="station-select" class="custom-select" title="Filter by Crafting Station">
-            <option value="All">All Crafting Stations</option>
-            <option value="Workbench">Workbench</option>
-            <option value="Forge">Forge</option>
-            <option value="Cauldron">Cauldron</option>
-            <option value="Black Forge">Black Forge</option>
-            <option value="Galdr Table">Galdr Table</option>
-            <option value="Food Preparation Table">Food Prep Table</option>
-            <option value="Mead Ketill">Mead Ketill</option>
-            <option value="Inventory / Hand">Inventory / Hand</option>
-          </select>
+          <!-- Workbench / Station Selector Pill -->
+          <div class="station-pill-container" id="station-pill-container">
+            <button type="button" class="station-pill-btn" id="station-pill-btn" aria-haspopup="listbox" aria-expanded="false" title="Filter by Crafting Station">
+              <span class="station-pill-icon-box">
+                <img src="icons/workbench.png" alt="Workbench" class="station-pill-icon" id="station-pill-icon">
+              </span>
+              <span class="station-pill-label" id="station-pill-label">All Crafting Stations</span>
+              <span class="station-pill-clear" id="station-pill-clear" title="Clear station filter" style="display:none;">✕</span>
+              <svg class="station-pill-arrow" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <!-- Station Dropdown Menu -->
+            <div class="station-dropdown-menu" id="station-dropdown-menu" role="listbox" aria-labelledby="station-pill-btn">
+              <div class="station-dropdown-item active" data-station="All" role="option" aria-selected="true" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/workbench.png" alt="All" class="station-item-icon"></span>
+                <span class="station-item-text">All Crafting Stations</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Workbench" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/workbench.png" alt="Workbench" class="station-item-icon"></span>
+                <span class="station-item-text">Workbench</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Forge" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/forge.png" alt="Forge" class="station-item-icon"></span>
+                <span class="station-item-text">Forge</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Cauldron" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/cauldron.png" alt="Cauldron" class="station-item-icon"></span>
+                <span class="station-item-text">Cauldron</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Black Forge" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/forge_ext1.png" alt="Black Forge" class="station-item-icon"></span>
+                <span class="station-item-text">Black Forge</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Galdr Table" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/table.png" alt="Galdr Table" class="station-item-icon"></span>
+                <span class="station-item-text">Galdr Table</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Food Preparation Table" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/table.png" alt="Food Prep Table" class="station-item-icon"></span>
+                <span class="station-item-text">Food Prep Table</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Mead Ketill" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="icons/cauldron.png" alt="Mead Ketill" class="station-item-icon"></span>
+                <span class="station-item-text">Mead Ketill</span>
+                <span class="station-item-check">✓</span>
+              </div>
+              <div class="station-dropdown-item" data-station="Inventory / Hand" role="option" aria-selected="false" tabindex="0">
+                <span class="station-item-icon-box"><img src="assets/workstation-level-icon.png" alt="Inventory / Hand" class="station-item-icon"></span>
+                <span class="station-item-text">Inventory / Hand</span>
+                <span class="station-item-check">✓</span>
+              </div>
+            </div>
+
+            <!-- Keep native select hidden for full backwards compatibility and programmatic access -->
+            <select id="station-select" class="station-native-select-hidden" aria-hidden="true" tabindex="-1">
+              <option value="All">All Crafting Stations</option>
+              <option value="Workbench">Workbench</option>
+              <option value="Forge">Forge</option>
+              <option value="Cauldron">Cauldron</option>
+              <option value="Black Forge">Black Forge</option>
+              <option value="Galdr Table">Galdr Table</option>
+              <option value="Food Preparation Table">Food Prep Table</option>
+              <option value="Mead Ketill">Mead Ketill</option>
+              <option value="Inventory / Hand">Inventory / Hand</option>
+            </select>
+          </div>
 
           <select id="sort-select" class="custom-select" title="Sort items">
             <option value="tier-asc">Sort: Biome Tier (Meadows → Ashlands)</option>
