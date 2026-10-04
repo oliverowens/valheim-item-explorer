@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="stew" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="60%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+  <!-- Bowl Base -->
+  <path d="M14 28 C 14 46, 50 46, 50 28 Z" fill="#475569" stroke="#64748b" stroke-width="2"/>
+  <!-- Stew Surface -->
+  <ellipse cx="32" cy="28" rx="18" ry="6" fill="url(#stew)"/>
+  <!-- Stew bits / Garnish -->
+  <circle cx="28" cy="28" r="2" fill="#ffffff" opacity="0.8"/>
+  <circle cx="36" cy="27" r="2.5" fill="#f59e0b"/>
+  <circle cx="32" cy="30" r="1.8" fill="#10b981"/>
+  <!-- Steam rising -->
+  <path d="M26 20 Q 24 14 28 10" stroke="#f1f5f9" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.6"/>
+  <path d="M36 20 Q 38 14 34 10" stroke="#f1f5f9" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.6"/>
+</svg>

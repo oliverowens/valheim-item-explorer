@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.appa_audit/
+.DS_Store
+Thumbs.db

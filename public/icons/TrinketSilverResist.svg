@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="rune-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <filter id="rune-glow">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+  </defs>
+  <!-- Rune stone background -->
+  <polygon points="32,8 52,22 46,50 18,50 12,22" fill="#1e293b" stroke="#bae6fd" stroke-width="1.5"/>
+  <!-- Glowing Rune Symbol -->
+  <path d="M32 16 L 32 44 M 32 20 L 42 26 L 32 32 M 32 24 L 22 30 L 32 36" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.4" filter="url(#rune-glow)"/>
+  <path d="M32 16 L 32 44 M 32 20 L 42 26 L 32 32 M 32 24 L 22 30 L 32 36" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+</svg>
