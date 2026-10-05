@@ -242,10 +242,10 @@ for r in recipe_rows:
             lvl = int(parts[i])
             cost_text = parts[i+1].strip()
             items = re.findall(r'(\d+)\s+([A-Za-z0-9_\'\-\s]+?)(?=(?:\s+\d+\s+[A-Za-z])|$)', cost_text)
-            levels[lvl] = [{'amount': int(amt.strip()), 'item': itm.strip()} for amt, itm in items if amt.strip() and itm.strip()]
+            levels[lvl] = [{'amount': int(amt.strip()), 'item': itm.strip()} for amt, itm in items if amt.strip() and itm.strip() and 'idol' not in itm.lower()]
     else:
         items = re.findall(r'(\d+)\s+([A-Za-z0-9_\'\-\s]+?)(?=(?:\s+\d+\s+[A-Za-z])|$)', req_str)
-        levels[1] = [{'amount': int(amt.strip()), 'item': itm.strip()} for amt, itm in items if amt.strip() and itm.strip()]
+        levels[1] = [{'amount': int(amt.strip()), 'item': itm.strip()} for amt, itm in items if amt.strip() and itm.strip() and 'idol' not in itm.lower()]
 
     cumulative_materials = {}
     for lvl, ing_list in levels.items():

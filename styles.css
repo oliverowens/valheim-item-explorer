@@ -254,6 +254,8 @@ body {
 
 /* Search and Filters Hub */
 .filters-panel {
+  position: relative;
+  z-index: 30;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -508,6 +510,10 @@ body {
   box-shadow: 0 0 0 2px rgba(229, 169, 59, 0.25);
 }
 
+.station-pill-container.open {
+  z-index: 40;
+}
+
 .station-pill-container.open .station-pill-btn,
 .station-pill-btn.active {
   background: rgba(229, 169, 59, 0.14);
@@ -596,7 +602,7 @@ body {
   display: none;
   flex-direction: column;
   gap: 2px;
-  animation: stationMenuFadeIn 0.15s ease-out;
+  animation: stationMenuFadeIn 0.15s ease-out forwards;
   scrollbar-width: thin;
   scrollbar-color: rgba(229, 169, 59, 0.35) transparent;
 }
