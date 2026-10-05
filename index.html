@@ -44,8 +44,13 @@
         </div>
         <div class="stat-sep"></div>
         <div class="stat-item">
-          <span class="stat-num" id="stat-droppable">222</span>
+          <span class="stat-num" id="stat-droppable">284</span>
           <span class="stat-lbl">Drops</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-item">
+          <span class="stat-num" id="stat-purchasable">51</span>
+          <span class="stat-lbl">Traders</span>
         </div>
       </div>
 
@@ -251,6 +256,10 @@
           <input type="checkbox" id="drops-filter">
           <span>Has Creature Drops / Sources</span>
         </label>
+        <label class="toggle-label">
+          <input type="checkbox" id="purchasable-filter">
+          <span>Purchasable (Traders & Coins)</span>
+        </label>
       </div>
     </section>
 
@@ -313,6 +322,7 @@
           </div>
           <div class="card-badges" id="modal-badges"></div>
           <p class="modal-desc" id="modal-desc"></p>
+          <div class="modal-acquisition-box" id="modal-acquisition-box"></div>
         </div>
       </div>
 
@@ -329,7 +339,7 @@
             <circle cx="12" cy="12" r="10"/>
             <path d="M12 6v6l4 2"/>
           </svg>
-          Where It Drops / Spawns
+          Where to Get & Trader Sources
         </button>
         <button class="tab-btn" data-tab="tab-used-in">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

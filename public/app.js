@@ -14,6 +14,7 @@
   let filterCraftableOnly = false;
   let filterUpgradeableOnly = false;
   let filterDroppableOnly = false;
+  let filterPurchasableOnly = false;
   let filterFavoritesOnly = false;
   let viewMode = 'grid'; // 'grid' | 'table'
 
@@ -348,6 +349,10 @@
     document.getElementById('stat-craftable').textContent = (db.craftable_items || 0).toLocaleString();
     document.getElementById('stat-upgradeable').textContent = (db.upgradeable_items || 0).toLocaleString();
     document.getElementById('stat-droppable').textContent = (db.droppable_items || 0).toLocaleString();
+    const purchStat = document.getElementById('stat-purchasable');
+    if (purchStat) {
+      purchStat.textContent = (db.purchasable_items || 0).toLocaleString();
+    }
 
     updatePlannerBadge();
     applyFilters();
@@ -379,6 +384,7 @@
       if (filterCraftableOnly && !item.has_crafting) return false;
       if (filterUpgradeableOnly && !item.has_upgrades) return false;
       if (filterDroppableOnly && !item.has_drops) return false;
+      if (filterPurchasableOnly && !item.is_purchasable) return false;
       if (filterFavoritesOnly && !favorites.has(item.id)) return false;
 
       // Query Search
@@ -410,7 +416,36 @@
           }
         }
 
-        if (!nameMatch && !idMatch && !descMatch && !subtypeMatch && !ingredientMatch && !dropMatch) {
+        // Search in trader & sources & acquisition methods
+        let traderMatch = false;
+        if (item.trader) {
+          if (
+            item.trader.trader.toLowerCase().includes(query) ||
+            item.trader.currency.toLowerCase().includes(query) ||
+            item.trader.requirement.toLowerCase().includes(query) ||
+            (query === 'trader' || query === 'traders' || query === 'merchant' || query === 'shop' || query === 'coins' || query === 'coin' || query === 'purchasable' || query === 'buy')
+          ) {
+            traderMatch = true;
+          }
+        }
+        if (item.obtain_type && item.obtain_type.toLowerCase().includes(query)) {
+          traderMatch = true;
+        }
+        if (item.alt_way && item.alt_way.toLowerCase().includes(query)) {
+          traderMatch = true;
+        }
+
+        let sourceMatch = false;
+        if (item.sources) {
+          for (let s of item.sources) {
+            if (s.type.toLowerCase().includes(query) || s.source.toLowerCase().includes(query)) {
+              sourceMatch = true;
+              break;
+            }
+          }
+        }
+
+        if (!nameMatch && !idMatch && !descMatch && !subtypeMatch && !ingredientMatch && !dropMatch && !traderMatch && !sourceMatch) {
           return false;
         }
       }
@@ -548,6 +583,18 @@
         `;
       }
 
+      if (item.is_purchasable) {
+        featuresHtml += `
+          <div class="feature-pill trader-pill" title="Purchasable from ${escapeHtml(item.trader.trader)}: ${item.trader.cost} ${item.trader.currency}">
+            <span class="feature-label">
+              <img src="icons/coins.png" width="13" height="13" alt="Coins" style="vertical-align:middle; margin-right:3px;">
+              ${escapeHtml(item.trader.trader)}
+            </span>
+            <span class="feature-value">${item.trader.cost} Coins</span>
+          </div>
+        `;
+      }
+
       if (item.used_in && item.used_in.length > 0) {
         featuresHtml += `
           <div class="feature-pill">
@@ -556,6 +603,18 @@
               Used in
             </span>
             <span class="feature-value" style="color:var(--gold);">${item.used_in.length} recipes</span>
+          </div>
+        `;
+      }
+
+      if (!item.is_purchasable && !item.recipe && (!item.drops || !item.drops.length) && (!item.sources || !item.sources.length)) {
+        featuresHtml += `
+          <div class="feature-pill">
+            <span class="feature-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Acquisition
+            </span>
+            <span class="feature-value" style="color:var(--text-muted);">${escapeHtml(item.obtain_type)}</span>
           </div>
         `;
       }
@@ -573,6 +632,8 @@
                 <span class="badge badge-biome">${escapeHtml(item.biome)}</span>
                 <span class="badge badge-type">${escapeHtml(item.subtype || item.category)}</span>
                 ${item.recipe && item.recipe.max_level > 1 ? `<span class="badge" style="background:rgba(229,169,59,0.15);color:var(--gold);">Lv 1-${item.recipe.max_level}</span>` : ''}
+                ${item.is_purchasable && item.obtain_type === 'Trader Exclusive' ? `<span class="badge badge-trader-exclusive" title="Exclusively sold by ${escapeHtml(item.trader.trader)}">Trader Exclusive</span>` : ''}
+                ${item.is_purchasable && item.has_crafting ? `<span class="badge badge-craftable-purchasable" title="Can be crafted or bought from ${escapeHtml(item.trader.trader)}">Craft or Buy</span>` : ''}
               </div>
             </div>
           </div>
@@ -631,11 +692,17 @@
       const isFav = favorites.has(item.id);
 
       let dropsSummary = '—';
-      if (item.drops && item.drops.length > 0) {
+      if (item.is_purchasable) {
+        dropsSummary = `🪙 ${item.trader.trader} (${item.trader.cost} Coins)`;
+        if (item.has_crafting) dropsSummary += ` • Craftable`;
+        else if (item.obtain_type === 'Trader Exclusive') dropsSummary += ` • Exclusive`;
+      } else if (item.drops && item.drops.length > 0) {
         dropsSummary = `${item.drops[0].creature_name} (${item.drops[0].chance})`;
         if (item.drops.length > 1) dropsSummary += ` +${item.drops.length - 1}`;
       } else if (item.sources && item.sources.length > 0) {
         dropsSummary = item.sources[0].type;
+      } else {
+        dropsSummary = item.obtain_type || '—';
       }
 
       html += `
@@ -655,7 +722,7 @@
           <td>
             ${item.recipe && item.recipe.max_level > 1 ? `<span style="color:var(--gold);font-weight:700;">Lv 1 → ${item.recipe.max_level}</span>` : '<span style="color:var(--text-dim)">Lv 1</span>'}
           </td>
-          <td style="color:${item.drops && item.drops.length ? '#34d399' : 'var(--text-dim)'};">${escapeHtml(dropsSummary)}</td>
+          <td style="color:${item.is_purchasable ? 'var(--gold-bright)' : (item.drops && item.drops.length ? '#34d399' : 'var(--text-dim)')}; font-weight:${item.is_purchasable ? '600' : 'normal'};">${escapeHtml(dropsSummary)}</td>
           <td style="text-align: right;" onclick="event.stopPropagation();">
             <button class="btn-fav ${isFav ? 'active' : ''}" data-fav-id="${item.id}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
@@ -691,24 +758,102 @@
 
     // Badges
     const badgesContainer = document.getElementById('modal-badges');
+    let extraBadges = '';
+    if (item.is_purchasable && item.trader) {
+      if (item.recipe) {
+        extraBadges += `<span class="badge badge-craftable-purchasable">Craft or Buy (${item.trader.cost.toLocaleString()} ${item.trader.currency})</span>`;
+      } else {
+        extraBadges += `<span class="badge badge-trader-exclusive">Trader Exclusive (${item.trader.cost.toLocaleString()} ${item.trader.currency})</span>`;
+      }
+    }
     badgesContainer.innerHTML = `
       <span class="badge badge-biome" style="border-color:${tierColor}; color:${tierColor};">${item.biome} (Tier ${item.tier})</span>
       <span class="badge badge-type">${item.subtype || item.category}</span>
       ${item.recipe ? `<span class="badge badge-station">${item.recipe.station}</span>` : ''}
       ${item.recipe && item.recipe.max_level > 1 ? `<span class="badge" style="background:rgba(229,169,59,0.18); color:var(--gold);">Upgradable to Lv ${item.recipe.max_level}</span>` : ''}
+      ${extraBadges}
     `;
 
     document.getElementById('modal-desc').innerHTML = item.desc ? `"${formatDescription(item.desc)}"` : '';
+
+    // Sourcing / Acquisition Box
+    const acqBox = document.getElementById('modal-acquisition-box');
+    if (acqBox) {
+      if (item.is_purchasable && item.trader) {
+        const t = item.trader;
+        let altStatusClass = 'status-exclusive';
+        let altStatusIcon = '🔒';
+        let altStatusText = `<b>Trader Exclusive:</b> ${item.alt_way}`;
+
+        if (item.recipe) {
+          altStatusClass = 'status-craftable';
+          altStatusIcon = '🔨';
+          altStatusText = `<b>Alternative Way:</b> ${item.alt_way} (Crafting Station: <b>${item.recipe.station}</b>). You do NOT have to spend ${t.cost.toLocaleString()} Coins if you craft it yourself!`;
+        } else if (item.drops && item.drops.length > 0) {
+          altStatusClass = 'status-droppable';
+          altStatusIcon = '⚔️';
+          altStatusText = `<b>Alternative Way:</b> ${item.alt_way}. Check the "Where to Get & Trader Sources" tab for drop chances!`;
+        } else if (item.sources && item.sources.length > 0) {
+          altStatusClass = 'status-droppable';
+          altStatusIcon = '🌿';
+          altStatusText = `<b>Alternative Way:</b> ${item.alt_way}. Check the "Where to Get & Trader Sources" tab for environmental harvesting!`;
+        }
+
+        acqBox.innerHTML = `
+          <div class="acquisition-card purchasable">
+            <div class="acq-header">
+              <div class="acq-trader-info">
+                <span class="acq-trader-badge">
+                  <img src="icons/Coins.png" class="acq-coin-icon" alt="Coins" onerror="this.src='icons/Amber.png'">
+                  Sold by <b>${escapeHtml(t.trader)}</b> (${escapeHtml(t.biome)})
+                </span>
+                <span class="acq-cost-tag">${t.cost.toLocaleString()} ${escapeHtml(t.currency)}</span>
+              </div>
+              ${t.requirement ? `<span class="acq-requirement">Requires: <b>${escapeHtml(t.requirement)}</b></span>` : ''}
+            </div>
+            ${t.desc ? `<div class="acq-desc">${escapeHtml(t.desc)}</div>` : ''}
+            <div class="acq-alt-status ${altStatusClass}">
+              ${altStatusIcon} ${altStatusText}
+            </div>
+          </div>
+        `;
+      } else {
+        // Not purchasable from traders
+        let howToGetHtml = '';
+        if (item.recipe) {
+          howToGetHtml = `Craftable at <b>${escapeHtml(item.recipe.station)}</b> (Station Level ${item.recipe.min_station_level || 1}). See the <b>Crafting & Upgrades</b> tab below for recipe ingredients.`;
+        } else if (item.drops && item.drops.length > 0) {
+          const firstDrops = item.drops.slice(0, 3).map(d => `${d.creature_name} (${d.chance})`).join(', ');
+          howToGetHtml = `Obtained as a creature drop from: <b>${escapeHtml(firstDrops)}</b>${item.drops.length > 3 ? ` and ${item.drops.length - 3} more` : ''}. See the <b>Where to Get & Trader Sources</b> tab below.`;
+        } else if (item.sources && item.sources.length > 0) {
+          howToGetHtml = `Obtained via environmental harvesting: <b>${escapeHtml(item.sources[0].source)}</b> (${escapeHtml(item.sources[0].biome)}). See the <b>Where to Get & Trader Sources</b> tab below.`;
+        } else {
+          howToGetHtml = escapeHtml(item.alt_way || 'Obtained through gameplay / exploration.');
+        }
+
+        acqBox.innerHTML = `
+          <div class="acquisition-card not-purchasable">
+            <div class="acq-header" style="margin-bottom:0.35rem;">
+              <span class="acq-not-badge">Not Sold by Traders</span>
+              <span style="font-size:0.75rem; color:var(--text-dim);">Cannot be bought with Coins</span>
+            </div>
+            <div class="acq-how-to-get">
+              <b>How to Get:</b> ${howToGetHtml}
+            </div>
+          </div>
+        `;
+      }
+    }
 
     // Render Tabs
     renderCraftingTab(item);
     renderDropsTab(item);
     renderUsedInTab(item);
 
-    // Switch to first tab (Crafting or Drops depending on what it has)
+    // Switch to first relevant tab
     if (item.has_crafting) {
       switchTab('tab-crafting');
-    } else if (item.has_drops) {
+    } else if (item.is_purchasable || item.has_drops || (item.sources && item.sources.length > 0)) {
       switchTab('tab-drops');
     } else {
       switchTab('tab-crafting');
@@ -722,16 +867,33 @@
   function renderCraftingTab(item) {
     const panel = document.getElementById('tab-crafting-panel');
     if (!item.recipe) {
-      panel.innerHTML = `
-        <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-dim);">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:0.75rem;">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-          </svg>
-          <h4 style="font-family:'Norsebold',serif; color:#fff; margin-bottom:0.4rem; font-size:1.2rem;">Not Craftable at Workstations</h4>
-          <p style="font-size:0.86rem; max-width:440px; margin:0 auto;">This is a raw resource, natural forage, or creature drop. Check the <b>"Drop Sources"</b> tab to see where to find it.</p>
-        </div>
-      `;
+      if (item.is_purchasable && item.trader) {
+        panel.innerHTML = `
+          <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-dim);">
+            <div style="width:48px; height:48px; margin:0 auto 0.75rem;">
+              <img src="icons/Coins.png" style="width:100%; height:100%; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
+            </div>
+            <h4 style="font-family:'Norsebold',serif; color:#fff; margin-bottom:0.4rem; font-size:1.2rem;">Trader Purchase Only</h4>
+            <p style="font-size:0.88rem; max-width:480px; margin:0 auto 1.25rem; color:var(--text-muted);">
+              This item cannot be crafted at any workbench. It is sold by <b style="color:#fff;">${escapeHtml(item.trader.trader)}</b> in the <b style="color:var(--gold);">${escapeHtml(item.trader.biome)}</b> for <b style="color:var(--gold-bright);">${item.trader.cost.toLocaleString()} ${escapeHtml(item.trader.currency)}</b>.
+            </p>
+            <button class="btn-action" onclick="document.querySelector('[data-tab=tab-drops]').click();" style="border-color:var(--gold); color:var(--gold-bright); margin:0 auto;">
+              View Trader Details in Sourcing Tab →
+            </button>
+          </div>
+        `;
+      } else {
+        panel.innerHTML = `
+          <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-dim);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:0.75rem;">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+            </svg>
+            <h4 style="font-family:'Norsebold',serif; color:#fff; margin-bottom:0.4rem; font-size:1.2rem;">Not Craftable at Workstations</h4>
+            <p style="font-size:0.86rem; max-width:440px; margin:0 auto;">This is a raw resource, natural forage, or creature drop. Check the <b>"Where to Get & Trader Sources"</b> tab to see where to find it.</p>
+          </div>
+        `;
+      }
       return;
     }
 
@@ -860,15 +1022,68 @@
 
     const hasCreatures = item.drops && item.drops.length > 0;
     const hasSources = item.sources && item.sources.length > 0;
+    const isPurchasable = item.is_purchasable && item.trader;
 
-    if (!hasCreatures && !hasSources) {
+    // 1. Trader Shop Card if Purchasable
+    if (isPurchasable) {
+      const t = item.trader;
+      let altNote = '';
+      if (item.recipe) {
+        altNote = `<div class="acq-alt-status status-craftable" style="margin-top:0.75rem;">
+          🔨 <b>Also Craftable:</b> You can craft this item at the <b>${escapeHtml(item.recipe.station)}</b> (Station Level ${item.recipe.min_station_level || 1}) without spending coins! Check the Crafting tab.
+        </div>`;
+      } else if (hasCreatures) {
+        altNote = `<div class="acq-alt-status status-droppable" style="margin-top:0.75rem;">
+          ⚔️ <b>Also Dropped:</b> Can also drop from creatures listed below in addition to being bought!
+        </div>`;
+      } else if (hasSources) {
+        altNote = `<div class="acq-alt-status status-droppable" style="margin-top:0.75rem;">
+          🌿 <b>Also Foraged/Gathered:</b> Can also be gathered from environmental sources listed below!
+        </div>`;
+      } else {
+        altNote = `<div class="acq-alt-status status-exclusive" style="margin-top:0.75rem;">
+          🔒 <b>Trader Exclusive:</b> There is no other way to obtain this item in Valheim. It cannot be crafted or dropped.
+        </div>`;
+      }
+
+      html += `
+        <div class="trader-shop-card">
+          <div class="trader-shop-top">
+            <div class="trader-shop-name">
+              <img src="icons/Coins.png" style="width:26px; height:26px; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
+              <span>Merchant: ${escapeHtml(t.trader)}</span>
+              <span class="badge badge-biome" style="border-color:${BIOME_COLORS[t.biome] || '#e5a93b'}; color:${BIOME_COLORS[t.biome] || '#e5a93b'};">${escapeHtml(t.biome)} Biome</span>
+            </div>
+            <div class="trader-price-badge">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="12" r="10"/>
+              </svg>
+              <span>${t.cost.toLocaleString()} ${escapeHtml(t.currency)}</span>
+            </div>
+          </div>
+          ${t.requirement ? `
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.4rem;">
+              Unlock Requirement: <b style="color:var(--gold-bright);">${escapeHtml(t.requirement)}</b>
+            </div>
+          ` : ''}
+          ${t.desc ? `
+            <div style="font-size:0.84rem; color:var(--text-dim); line-height:1.45; margin-bottom:0.3rem;">
+              ${escapeHtml(t.desc)}
+            </div>
+          ` : ''}
+          ${altNote}
+        </div>
+      `;
+    }
+
+    if (!hasCreatures && !hasSources && !isPurchasable) {
       panel.innerHTML = `
         <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-dim);">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:0.75rem;">
             <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
           </svg>
           <h4 style="font-family:'Norsebold',serif; color:#fff; margin-bottom:0.4rem; font-size:1.2rem;">Crafted or Specialized Item</h4>
-          <p style="font-size:0.86rem; max-width:440px; margin:0 auto;">This item does not drop naturally from standard creatures in Valheim. It is crafted at a workstation.</p>
+          <p style="font-size:0.86rem; max-width:440px; margin:0 auto;">This item is not sold by traders and does not drop naturally from standard creatures in Valheim. It is crafted at a workstation or obtained via world interactions.</p>
         </div>
       `;
       return;
@@ -1392,6 +1607,14 @@
       filterDroppableOnly = e.target.checked;
       applyFilters();
     });
+
+    const purchFilterEl = document.getElementById('purchasable-filter');
+    if (purchFilterEl) {
+      purchFilterEl.addEventListener('change', (e) => {
+        filterPurchasableOnly = e.target.checked;
+        applyFilters();
+      });
+    }
 
     favFilterToggle.addEventListener('click', () => {
       filterFavoritesOnly = !filterFavoritesOnly;

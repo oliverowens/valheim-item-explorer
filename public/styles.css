@@ -902,6 +902,19 @@ body {
   border: 1px solid rgba(229, 169, 59, 0.3);
 }
 
+.badge-trader-exclusive {
+  background: rgba(229, 169, 59, 0.22);
+  color: #fbbf24;
+  border: 1px solid rgba(229, 169, 59, 0.5);
+  box-shadow: 0 0 8px rgba(229, 169, 59, 0.2);
+}
+
+.badge-craftable-purchasable {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
 /* Card Body Details */
 .card-body {
   flex: 1;
@@ -952,6 +965,20 @@ body {
 .feature-value {
   color: var(--text-main);
   font-weight: 600;
+}
+
+.feature-pill.trader-pill {
+  background: rgba(229, 169, 59, 0.12);
+  border: 1px solid rgba(229, 169, 59, 0.3);
+}
+
+.feature-pill.trader-pill .feature-label {
+  color: #fbbf24;
+}
+
+.feature-pill.trader-pill .feature-value {
+  color: var(--gold-bright);
+  font-weight: 700;
 }
 
 /* Upgrade Pips */
@@ -1232,6 +1259,191 @@ body {
   color: #facc15;
   font-weight: 700;
   text-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
+}
+
+/* Modal Acquisition & Trader Information */
+.modal-acquisition-box {
+  margin-top: 0.85rem;
+}
+
+.acquisition-card {
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.15rem;
+  font-size: 0.85rem;
+  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.acquisition-card.purchasable {
+  background: linear-gradient(135deg, rgba(229, 169, 59, 0.14) 0%, rgba(17, 24, 39, 0.85) 100%);
+  border: 1px solid rgba(229, 169, 59, 0.4);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(229, 169, 59, 0.25);
+}
+
+.acquisition-card.not-purchasable {
+  background: rgba(15, 20, 30, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.acq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.acq-trader-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.acq-trader-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'Norsebold', serif;
+  font-size: 1.1rem;
+  color: #fff;
+  letter-spacing: 0.03em;
+}
+
+.acq-coin-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.acq-cost-tag {
+  background: linear-gradient(135deg, #e5a93b 0%, #d97706 100%);
+  color: #111;
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(229, 169, 59, 0.35);
+  letter-spacing: 0.02em;
+}
+
+.acq-requirement {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.acq-requirement b {
+  color: var(--gold-bright);
+}
+
+.acq-desc {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  margin-bottom: 0.55rem;
+}
+
+.acq-alt-status {
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin-top: 0.5rem;
+}
+
+.status-craftable {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #a7f3d0;
+}
+
+.status-droppable {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+
+.status-exclusive {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fecaca;
+}
+
+.status-standard {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.acq-not-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+}
+
+.acq-how-to-get {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+
+.acq-how-to-get b {
+  color: #fff;
+}
+
+/* Trader Shop Banner in Drops Tab */
+.trader-shop-card {
+  background: linear-gradient(135deg, rgba(229, 169, 59, 0.14) 0%, rgba(13, 17, 26, 0.9) 100%);
+  border: 1px solid rgba(229, 169, 59, 0.35);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.trader-shop-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.trader-shop-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Norsebold', serif;
+  font-size: 1.2rem;
+  color: #fff;
+}
+
+.trader-price-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(229, 169, 59, 0.2);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(229, 169, 59, 0.2);
 }
 
 /* Modal Nav Tabs */
