@@ -423,7 +423,7 @@
             item.trader.trader.toLowerCase().includes(query) ||
             item.trader.currency.toLowerCase().includes(query) ||
             item.trader.requirement.toLowerCase().includes(query) ||
-            (query === 'trader' || query === 'traders' || query === 'merchant' || query === 'shop' || query === 'coins' || query === 'coin' || query === 'purchasable' || query === 'buy')
+            (query === 'trader' || query === 'traders' || query === 'merchant' || query === 'merchants' || query === 'vendor' || query === 'vendors' || query === 'shop' || query === 'shops' || query === 'coins' || query === 'coin' || query === 'purchasable' || query === 'buy')
           ) {
             traderMatch = true;
           }
