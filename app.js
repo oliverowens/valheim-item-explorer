@@ -804,7 +804,7 @@
             <div class="acq-header">
               <div class="acq-trader-info">
                 <span class="acq-trader-badge">
-                  <img src="icons/Coins.png" class="acq-coin-icon" alt="Coins" onerror="this.src='icons/Amber.png'">
+                  <img src="icons/coins.png" class="acq-coin-icon" alt="Coins" onerror="this.src='icons/Amber.png'">
                   Sold by <b>${escapeHtml(t.trader)}</b> (${escapeHtml(t.biome)})
                 </span>
                 <span class="acq-cost-tag">${t.cost.toLocaleString()} ${escapeHtml(t.currency)}</span>
@@ -871,7 +871,7 @@
         panel.innerHTML = `
           <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-dim);">
             <div style="width:48px; height:48px; margin:0 auto 0.75rem;">
-              <img src="icons/Coins.png" style="width:100%; height:100%; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
+              <img src="icons/coins.png" style="width:100%; height:100%; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
             </div>
             <h4 style="font-family:'Norsebold',serif; color:#fff; margin-bottom:0.4rem; font-size:1.2rem;">Trader Purchase Only</h4>
             <p style="font-size:0.88rem; max-width:480px; margin:0 auto 1.25rem; color:var(--text-muted);">
@@ -1050,7 +1050,7 @@
         <div class="trader-shop-card">
           <div class="trader-shop-top">
             <div class="trader-shop-name">
-              <img src="icons/Coins.png" style="width:26px; height:26px; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
+              <img src="icons/coins.png" style="width:26px; height:26px; object-fit:contain;" alt="Coins" onerror="this.src='icons/Amber.png'">
               <span>Merchant: ${escapeHtml(t.trader)}</span>
               <span class="badge badge-biome" style="border-color:${BIOME_COLORS[t.biome] || '#e5a93b'}; color:${BIOME_COLORS[t.biome] || '#e5a93b'};">${escapeHtml(t.biome)} Biome</span>
             </div>
